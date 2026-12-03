@@ -9,6 +9,7 @@ import { crearAsesor } from "@/lib/admin";
 import { refrescarCuenta, useEquipo, useMiCuenta, estiloMarca, type Empresa } from "@/lib/empresa";
 import { useProspectos } from "@/lib/prospects";
 import { formatCOP } from "@/lib/prospects-core";
+import { exportarExcel } from "@/lib/exportar";
 
 export const Route = createFileRoute("/empresa")({
   head: () => ({ meta: [{ title: "Mi empresa — CierreClaro" }, { name: "description", content: "Panel del administrador: equipo, marca, parámetros y plan." }] }),
@@ -185,21 +186,20 @@ function EnlaceMarca({ slug }: { slug: string }) {
 }
 
 function Exportar() {
-  const lista = useProspectos();
-  function descargar() {
-    if (!lista) return;
-    const filas = [["nombre", "contacto", "origen", "estado", "monto", "ultimo_contacto"], ...lista.map((p) => [p.nombre, p.contacto, p.origen, p.estado, String(p.monto), p.ultimoContacto])];
-    const csv = filas.map((f) => f.map((c) => `"${c.replace(/"/g, '""')}"`).join(",")).join("\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
-    a.download = "prospectos.csv";
-    a.click();
+  const cuenta = useMiCuenta();
+  const [cargando, setCargando] = useState(false);
+  async function descargar() {
+    setCargando(true);
+    try { await exportarExcel(null, cuenta?.empresa?.nombre ?? "cierreclaro"); toast.success("Excel descargado"); }
+    catch { toast.error("No se pudo generar el Excel."); }
+    setCargando(false);
   }
   return (
     <Card>
-      <div className="flex items-center gap-2"><Download className="size-5 text-accent" /><h2 className="font-bold">Mis datos</h2></div>
-      <p className="mt-1 text-xs text-muted-foreground">Descarga los prospectos activos de tu empresa en un archivo para Excel.</p>
-      <button onClick={descargar} disabled={!lista} className="mt-3 h-11 w-full rounded-xl border border-input text-sm font-semibold">Exportar prospectos (CSV)</button>
+      <div className="flex items-center gap-2"><Download className="size-5 text-accent" /><h2 className="font-bold">Banco de datos</h2></div>
+      <p className="mt-1 text-xs text-muted-foreground">Descarga en Excel todos los prospectos de tu empresa (también los archivados y cerrados), con su campaña, su responsable y todo su historial.</p>
+      <button onClick={descargar} disabled={cargando} className="mt-3 h-11 w-full rounded-xl border border-input text-sm font-semibold disabled:opacity-50">{cargando ? "Generando…" : "Descargar banco de datos (Excel)"}</button>
+      <Link to="/reportes" className="mt-2 block text-center text-xs font-semibold text-primary underline">Ver el reporte mensual</Link>
     </Card>
   );
 }

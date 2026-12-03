@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Search, Plus, ChevronRight, LogOut, Sparkles, Loader2, Users } from "lucide-react";
+import { Search, Plus, ChevronRight, LogOut, Sparkles, Loader2, Users, BarChart3, Zap } from "lucide-react";
 import { Shell, Card, EstadoBadge, inputCls, btnPrimary } from "@/components/app-ui";
 import { useProspectos } from "@/lib/prospects";
 import { cerrarSesion, tokenActual } from "@/lib/auth";
 import { aQuienEscribir } from "@/lib/ia";
 import { useMiCuenta, useEquipo, diasAlerta, estiloMarca } from "@/lib/empresa";
-import { activos, diasDesde, formatCOP, ordenarPorAtraso, pendientes, ESTADOS, type Estado } from "@/lib/prospects-core";
+import { activos, diasDesde, formatCOP, llegoSolo, ordenarPorAtraso, pendientes, ESTADOS, type Estado } from "@/lib/prospects-core";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -33,7 +33,9 @@ function Inicio() {
   const filtrados = useMemo(() => {
     if (!lista) return [];
     const t = q.trim().toLowerCase();
-    return ordenarPorAtraso(lista)
+    // Los leads que llegaron solos y nadie ha contactado van primero: son los más calientes.
+    const orden = ordenarPorAtraso(lista);
+    return [...orden.filter(llegoSolo), ...orden.filter((p) => !llegoSolo(p))]
       .filter((p) => p.nombre.toLowerCase().includes(t))
       .filter((p) => filtroEstado === "Todos" || p.estado === filtroEstado);
   }, [lista, q, filtroEstado]);
@@ -43,10 +45,12 @@ function Inicio() {
       <header className="bg-hero rounded-b-3xl px-5 pb-6 pt-8 text-primary-foreground lg:mt-6 lg:rounded-3xl lg:px-8" style={estiloMarca(cuenta?.empresa)}>
         <div className="flex items-center justify-between lg:hidden">
           <p className="text-sm font-medium opacity-80">{cuenta?.empresa?.nombre ?? "CierreClaro"}</p>
-          <div className="flex gap-2">
-            {esAdmin && <Link to="/empresa" className="flex items-center gap-1 rounded-full bg-primary-foreground/10 px-3 py-1.5 text-xs font-semibold"><Users className="size-3.5" /> Mi empresa</Link>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Link to="/reportes" aria-label="Reportes" className="flex items-center gap-1 rounded-full bg-primary-foreground/10 px-3 py-1.5 text-xs font-semibold"><BarChart3 className="size-3.5" /> Reporte</Link>
+            {esAdmin && <Link to="/captacion" aria-label="Captación" className="flex items-center gap-1 rounded-full bg-primary-foreground/10 px-3 py-1.5 text-xs font-semibold"><Zap className="size-3.5" /></Link>}
+            {esAdmin && <Link to="/empresa" aria-label="Mi empresa" className="flex items-center gap-1 rounded-full bg-primary-foreground/10 px-3 py-1.5 text-xs font-semibold"><Users className="size-3.5" /></Link>}
             <button onClick={() => cerrarSesion()} className="flex items-center gap-1 rounded-full bg-primary-foreground/10 px-3 py-1.5 text-xs font-semibold">
-              <LogOut className="size-3.5" /> Salir
+              <LogOut className="size-3.5" />
             </button>
           </div>
         </div>
@@ -90,18 +94,20 @@ function Inicio() {
               const d = diasDesde(p.ultimoContacto);
               const atrasado = p.estado !== "Cerrado" && d >= dias;
               const responsable = esAdmin ? equipo.find((x) => x.id === p.responsableId)?.nombre : undefined;
+              const caliente = llegoSolo(p);
               return (
                 <li key={p.id}>
                   <Link to="/prospecto/$id" params={{ id: p.id }} className="block h-full">
                     <Card className="flex h-full items-center gap-3 p-4 transition hover:shadow-md active:scale-[0.99]">
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-base font-bold">{p.nombre}</p>
+                        {caliente && <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-cta px-2.5 py-0.5 text-[11px] font-bold text-cta-foreground"><Zap className="size-3" /> Lead nuevo · {p.origen}{p.campana ? ` · ${p.campana}` : ""}</p>}
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                           <EstadoBadge estado={p.estado} />
                           <span className="text-sm font-semibold text-primary">{formatCOP(p.monto)}</span>
                         </div>
                         <p className={"mt-2 text-xs font-medium " + (atrasado ? "text-warning" : "text-muted-foreground")}>
-                          {atrasado ? "⚠ " : ""}Último contacto: {diasTexto(d)}
+                          {caliente ? `Llegó ${diasTexto(diasDesde(p.creado ?? p.ultimoContacto)).toLowerCase()} · escríbele ya` : <>{atrasado ? "⚠ " : ""}Último contacto: {diasTexto(d)}</>}
                         </p>
                         {responsable && equipo.length > 1 && <p className="mt-1 text-xs text-muted-foreground">A cargo de: {responsable}</p>}
                       </div>
