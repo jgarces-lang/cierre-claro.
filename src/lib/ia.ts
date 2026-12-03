@@ -33,6 +33,42 @@ async function clienteDelUsuario(token: string) {
   return sb;
 }
 
+type Contexto = { empresaId: string; userId: string; tono: "tu" | "usted"; diasAlerta: number };
+
+/**
+ * Multiempresa: la IA trabaja con la configuración de la empresa del usuario
+ * y respeta el cupo de consultas de su plan.
+ */
+async function contextoEmpresa(sb: NonNullable<Awaited<ReturnType<typeof clienteDelUsuario>>>, token: string): Promise<{ ctx: Contexto | null; error: string | null }> {
+  const { data: u } = await sb.auth.getUser(token);
+  const { data: emp, error } = await sb.from("empresas").select("id, estado, tono_ia, dias_alerta, planes(cupo_ia_mes)").maybeSingle();
+  if (error || !emp || !u.user) return { ctx: null, error: "Tu empresa no está activa o tu usuario no tiene empresa." };
+  const cupo = (emp.planes as unknown as { cupo_ia_mes: number } | null)?.cupo_ia_mes ?? 0;
+  if (cupo <= 0) return { ctx: null, error: "Tu plan no incluye la IA. Pásate al plan Pro para usarla." };
+  const servicio = clienteServicio();
+  if (servicio) {
+    const inicioMes = new Date(); inicioMes.setUTCDate(1); inicioMes.setUTCHours(0, 0, 0, 0);
+    const { count } = await servicio.from("uso_ia").select("id", { count: "exact", head: true })
+      .eq("empresa_id", emp.id).gte("created_at", inicioMes.toISOString());
+    if ((count ?? 0) >= cupo) return { ctx: null, error: `Tu empresa ya usó las ${cupo} consultas de IA de este mes.` };
+  }
+  return { ctx: { empresaId: emp.id as string, userId: u.user.id, tono: emp.tono_ia as "tu" | "usted", diasAlerta: emp.dias_alerta as number }, error: null };
+}
+
+function clienteServicio() {
+  const llave = process.env["SUPABASE_SECRET_KEY"];
+  if (!llave) return null;
+  return createClient(import.meta.env.VITE_SUPABASE_URL, llave, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+/** Deja registro de cada consulta (para el cupo y el tablero del superadmin). */
+async function registrarUso(ctx: Contexto, funcion: "mensaje" | "plan_del_dia") {
+  const servicio = clienteServicio();
+  if (servicio) await servicio.from("uso_ia").insert({ empresa_id: ctx.empresaId, user_id: ctx.userId, funcion });
+}
+
+const tonoTexto = (t: "tu" | "usted") => (t === "usted" ? "Trata al cliente de USTED." : "Trata al cliente de TÚ.");
+
 /** Paso 3: la llamada a la API de Gemini (con modelos de respaldo si uno no está disponible). */
 async function llamarGemini(tarea: string): Promise<{ texto: string | null; error: string | null }> {
   const llave = process.env["GEMINI_API_KEY"];
@@ -85,6 +121,8 @@ export const sugerirMensaje = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<Respuesta> => {
     const sb = await clienteDelUsuario(data.token);
     if (!sb) return { texto: null, error: "Tu sesión expiró. Vuelve a iniciar sesión." };
+    const { ctx, error: errCtx } = await contextoEmpresa(sb, data.token);
+    if (!ctx) return { texto: null, error: errCtx };
 
     // 1) CONSULTAR: solo lo que el mensaje necesita (Ley 1581: el teléfono NO viaja a la IA).
     const { data: p, error } = await sb
@@ -115,10 +153,12 @@ Días sin contacto: ${diasDesde(p.ultimo_contacto)}
 ${historial}
 
 TAREA: ${objetivo}
-Máximo 3 frases, listo para copiar y pegar en WhatsApp. Escribe SOLO el mensaje, sin comillas ni explicaciones.`;
+Máximo 3 frases, listo para copiar y pegar en WhatsApp. ${tonoTexto(ctx.tono)} Escribe SOLO el mensaje, sin comillas ni explicaciones.`;
 
-    // 3) LLAMAR a Gemini.
-    return llamarGemini(tarea);
+    // 3) LLAMAR a Gemini (y dejar registro del uso).
+    const r = await llamarGemini(tarea);
+    if (r.texto) await registrarUso(ctx, "mensaje");
+    return r;
   });
 
 // =====================================================================
@@ -132,10 +172,12 @@ export const aQuienEscribir = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<Respuesta> => {
     const sb = await clienteDelUsuario(data.token);
     if (!sb) return { texto: null, error: "Tu sesión expiró. Vuelve a iniciar sesión." };
+    const { ctx, error: errCtx } = await contextoEmpresa(sb, data.token);
+    if (!ctx) return { texto: null, error: errCtx };
 
     // 1) CONSULTAR lo relevante (Retrieval): activos, sin cerrar, con 3+ días sin contacto,
-    //    los más atrasados primero, máximo 10.
-    const hace3dias = new Date(Date.now() - 3 * DIA).toISOString();
+    //    los más atrasados primero, máximo 10. Los días de alerta son un parámetro de la empresa.
+    const hace3dias = new Date(Date.now() - ctx.diasAlerta * DIA).toISOString();
     const { data: filas, error } = await sb
       .from("prospectos")
       .select("id, nombre, estado, monto, ultimo_contacto, interacciones(nota, created_at)")
@@ -150,7 +192,7 @@ export const aQuienEscribir = createServerFn({ method: "POST" })
 
     // Caso vacío: no se llama a la IA (ni se inventa nada).
     if (!filas || filas.length === 0) {
-      return { texto: "¡Vas al día! Ningún prospecto activo lleva 3 días o más sin contacto.", error: null, prospectos: [] };
+      return { texto: `¡Vas al día! Ningún prospecto activo lleva ${ctx.diasAlerta} días o más sin contacto.`, error: null, prospectos: [] };
     }
 
     const prospectos = filas.map((f) => ({ id: f.id as string, nombre: f.nombre as string, dias: diasDesde(f.ultimo_contacto) }));
@@ -166,5 +208,6 @@ TAREA: dile al vendedor a cuáles ${Math.min(3, filas.length)} debe escribirles 
 
     // 3) GENERAR la respuesta (Generation).
     const r = await llamarGemini(tarea);
+    if (r.texto) await registrarUso(ctx, "plan_del_dia");
     return { ...r, prospectos };
   });

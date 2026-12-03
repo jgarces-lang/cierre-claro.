@@ -65,33 +65,35 @@ function Nuevo() {
 
   return (
     <Shell>
-      <header className="flex items-center gap-3 px-5 pt-6">
+      <div className="lg:mx-auto lg:max-w-3xl lg:pt-8">
+      <header className="flex items-center gap-3 px-5 pt-6 lg:px-0 lg:pt-0">
         <Link to="/" aria-label="Volver" className="flex size-12 items-center justify-center rounded-full bg-card shadow-card"><ArrowLeft className="size-5" /></Link>
         <h1 className="text-xl font-extrabold">Nuevo prospecto</h1>
       </header>
-      <form onSubmit={submit} className="space-y-5 px-5 pt-6">
+      <form onSubmit={submit} className="space-y-5 px-5 pt-6 lg:mt-6 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-5 lg:space-y-0 lg:rounded-3xl lg:bg-card lg:p-8 lg:shadow-card">
         <Field label="Nombre" error={err["nombre"]}><input className={inputCls} value={f.nombre} onChange={set("nombre")} placeholder="Ej: Camila Restrepo" /></Field>
         <Field label="WhatsApp o correo" error={err["contacto"]}><input className={inputCls} value={f.contacto} onChange={set("contacto")} placeholder="+57 310 000 0000" /></Field>
         <Field label="Origen del lead">
           <select className={inputCls} value={f.origen} onChange={set("origen")}>{ORIGENES.map((o) => <option key={o}>{o}</option>)}</select>
         </Field>
-        <Field label="Estado inicial">
-          <div className="grid grid-cols-2 gap-2">
+        <div className="lg:col-span-2"><Field label="Estado inicial">
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             {ESTADOS.map((s) => (
               <button type="button" key={s} onClick={() => setF({ ...f, estado: s })}
                 className={"h-12 rounded-xl border text-sm font-semibold transition " + (f.estado === s ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card")}>{s}</button>
             ))}
           </div>
-        </Field>
+        </Field></div>
         <Field label="Monto estimado (COP)" error={err["monto"]}>
           <input className={inputCls} inputMode="numeric" value={f.monto ? "$" + Number(f.monto.replace(/\D/g, "") || 0).toLocaleString("es-CO").replace(/,/g, ".") : ""}
             onChange={(e) => setF({ ...f, monto: e.target.value.replace(/\D/g, "") })} placeholder="$450.000" />
         </Field>
-        <Field label="Nota inicial de seguimiento">
+        <div className="lg:col-span-2"><Field label="Nota inicial de seguimiento">
           <textarea className={inputCls + " h-28 py-3"} value={f.nota} onChange={set("nota")} placeholder="¿Qué le interesa? ¿Cuándo volver a escribirle?" />
-        </Field>
-        <button className={btnPrimary} disabled={guardando}>{guardando ? "Guardando…" : "Guardar prospecto"}</button>
+        </Field></div>
+        <div className="lg:col-span-2"><button className={btnPrimary} disabled={guardando}>{guardando ? "Guardando…" : "Guardar prospecto"}</button></div>
       </form>
+      </div>
     </Shell>
   );
 }
