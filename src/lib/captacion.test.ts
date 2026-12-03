@@ -10,6 +10,7 @@ describe("captación", () => {
     expect(origenDesde("facebook", "Otro")).toBe("Facebook");
     expect(origenDesde("google", "Otro")).toBe("Google");
     expect(origenDesde(undefined, "Formulario web")).toBe("Formulario web");
+    expect(origenDesde("{{site_source_name}}", "Formulario web")).toBe("Formulario web");
   });
   it("marca como lead nuevo solo lo que llegó solo y nadie ha contactado", () => {
     const base: Prospecto = { id: "1", nombre: "A", contacto: "300", origen: "Instagram", estado: "Nuevo", monto: 0, ultimoContacto: "", interacciones: [{ id: "i", fecha: "", canal: "Formulario", nota: "Llegó" }], entrada: "formulario" };

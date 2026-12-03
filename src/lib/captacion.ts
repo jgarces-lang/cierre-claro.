@@ -23,11 +23,15 @@ export function clienteServicio() {
   return createClient(import.meta.env.VITE_SUPABASE_URL, llave, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
-const txt = (v: unknown, max: number) => (typeof v === "string" || typeof v === "number" ? String(v).trim().slice(0, max) : "");
+// Si el enlace de Meta se abre por fuera de un anuncio, llegan las llaves sin reemplazar ({{campaign.name}}): se ignoran.
+const txt = (v: unknown, max: number) => {
+  const s = typeof v === "string" || typeof v === "number" ? String(v).trim() : "";
+  return /\{\{.*\}\}/.test(s) ? "" : s.slice(0, max);
+};
 
 /** Si el lead trae utm_source (o la plataforma de Meta), de ahí sale el origen. */
 export function origenDesde(fuente: string | undefined, porDefecto: string) {
-  const f = (fuente ?? "").toLowerCase();
+  const f = txt(fuente, 60).toLowerCase();
   if (/^(ig|instagram)/.test(f)) return "Instagram";
   if (/^(fb|facebook|meta|messenger|an$|audience)/.test(f)) return "Facebook";
   if (/whatsapp|^wa$/.test(f)) return "WhatsApp";

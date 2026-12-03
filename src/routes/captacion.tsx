@@ -73,7 +73,7 @@ function Captacion() {
                       <div className="min-w-0">
                         <p className="font-bold">{f.nombre} {!f.activo && <span className="ml-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-muted-foreground">pausado</span>}</p>
                         <p className="truncate text-sm text-muted-foreground">{f.titulo}</p>
-                        <p className="mt-1 text-xs font-semibold text-primary">{leads} {leads === 1 ? "lead" : "leads"} activos</p>
+                        <p className="mt-1 text-xs font-semibold text-primary">{leads} {leads === 1 ? "lead activo" : "leads activos"}</p>
                       </div>
                       <div className="flex gap-1">
                         <a href={enlace} target="_blank" rel="noopener" aria-label="Abrir" className="rounded-lg border border-input p-2"><ExternalLink className="size-4" /></a>
