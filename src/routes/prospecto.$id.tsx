@@ -71,6 +71,7 @@ function Ficha({ p }: { p: Prospecto }) {
             <div className="flex items-center gap-2 text-sm text-muted-foreground">Estado actual: <EstadoBadge estado={p.estado} /></div>
           </Card>
         )}
+        <ComoLlego p={p} />
         {esAdmin && <Reasignar p={p} />}
         <CambiarEstado p={p} />
         <div className="hidden lg:block"><Archivar p={p} /></div>
@@ -97,6 +98,26 @@ function Ficha({ p }: { p: Prospecto }) {
         </div>
       </div>
     </Shell>
+  );
+}
+
+// ---------- De dónde vino (si llegó por formulario o integración, o trae campaña) ----------
+function ComoLlego({ p }: { p: Prospecto }) {
+  if (!p.campana && !p.anuncio && !p.email && (!p.entrada || p.entrada === "manual")) return null;
+  const filas: [string, string | null | undefined][] = [
+    ["Entró por", p.entrada === "formulario" ? "Formulario de CierreClaro" : p.entrada === "webhook" ? "Integración (Meta Lead Ads / Make)" : "Registro manual"],
+    ["Origen", p.origen], ["Campaña", p.campana], ["Anuncio", p.anuncio], ["Correo", p.email],
+    ["Llegó el", p.creado ? new Date(p.creado).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" }) : null],
+  ];
+  return (
+    <Card>
+      <h2 className="font-bold">Cómo llegó</h2>
+      <dl className="mt-2 space-y-1.5 text-sm">
+        {filas.filter(([, v]) => v).map(([k, v]) => (
+          <div key={k} className="flex justify-between gap-3"><dt className="text-muted-foreground">{k}</dt><dd className="min-w-0 truncate text-right font-semibold">{v}</dd></div>
+        ))}
+      </dl>
+    </Card>
   );
 }
 

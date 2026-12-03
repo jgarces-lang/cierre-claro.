@@ -10,15 +10,24 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CaptacionRouteImport } from './routes/captacion'
 import { Route as EmpresaRouteImport } from './routes/empresa'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as NuevoRouteImport } from './routes/nuevo'
+import { Route as ReportesRouteImport } from './routes/reportes'
 import { Route as SuperRouteImport } from './routes/super'
+import { Route as FIdRouteImport } from './routes/f.$id'
 import { Route as ProspectoIdRouteImport } from './routes/prospecto.$id'
+import { Route as ApiLeadsTokenRouteImport } from './routes/api.leads.$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CaptacionRoute = CaptacionRouteImport.update({
+  id: '/captacion',
+  path: '/captacion',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EmpresaRoute = EmpresaRouteImport.update({
@@ -36,9 +45,19 @@ const NuevoRoute = NuevoRouteImport.update({
   path: '/nuevo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReportesRoute = ReportesRouteImport.update({
+  id: '/reportes',
+  path: '/reportes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SuperRoute = SuperRouteImport.update({
   id: '/super',
   path: '/super',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FIdRoute = FIdRouteImport.update({
+  id: '/f/$id',
+  path: '/f/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProspectoIdRoute = ProspectoIdRouteImport.update({
@@ -46,55 +65,99 @@ const ProspectoIdRoute = ProspectoIdRouteImport.update({
   path: '/prospecto/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLeadsTokenRoute = ApiLeadsTokenRouteImport.update({
+  id: '/api/leads/$token',
+  path: '/api/leads/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/captacion': typeof CaptacionRoute
   '/empresa': typeof EmpresaRoute
   '/login': typeof LoginRoute
   '/nuevo': typeof NuevoRoute
+  '/reportes': typeof ReportesRoute
   '/super': typeof SuperRoute
+  '/f/$id': typeof FIdRoute
   '/prospecto/$id': typeof ProspectoIdRoute
+  '/api/leads/$token': typeof ApiLeadsTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/captacion': typeof CaptacionRoute
   '/empresa': typeof EmpresaRoute
   '/login': typeof LoginRoute
   '/nuevo': typeof NuevoRoute
+  '/reportes': typeof ReportesRoute
   '/super': typeof SuperRoute
+  '/f/$id': typeof FIdRoute
   '/prospecto/$id': typeof ProspectoIdRoute
+  '/api/leads/$token': typeof ApiLeadsTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/captacion': typeof CaptacionRoute
   '/empresa': typeof EmpresaRoute
   '/login': typeof LoginRoute
   '/nuevo': typeof NuevoRoute
+  '/reportes': typeof ReportesRoute
   '/super': typeof SuperRoute
+  '/f/$id': typeof FIdRoute
   '/prospecto/$id': typeof ProspectoIdRoute
+  '/api/leads/$token': typeof ApiLeadsTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/empresa' | '/login' | '/nuevo' | '/super' | '/prospecto/$id'
-  fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/empresa' | '/login' | '/nuevo' | '/super' | '/prospecto/$id'
-  id:
-    | '__root__'
     | '/'
+    | '/captacion'
     | '/empresa'
     | '/login'
     | '/nuevo'
+    | '/reportes'
     | '/super'
+    | '/f/$id'
     | '/prospecto/$id'
+    | '/api/leads/$token'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/captacion'
+    | '/empresa'
+    | '/login'
+    | '/nuevo'
+    | '/reportes'
+    | '/super'
+    | '/f/$id'
+    | '/prospecto/$id'
+    | '/api/leads/$token'
+  id:
+    | '__root__'
+    | '/'
+    | '/captacion'
+    | '/empresa'
+    | '/login'
+    | '/nuevo'
+    | '/reportes'
+    | '/super'
+    | '/f/$id'
+    | '/prospecto/$id'
+    | '/api/leads/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CaptacionRoute: typeof CaptacionRoute
   EmpresaRoute: typeof EmpresaRoute
   LoginRoute: typeof LoginRoute
   NuevoRoute: typeof NuevoRoute
+  ReportesRoute: typeof ReportesRoute
   SuperRoute: typeof SuperRoute
+  FIdRoute: typeof FIdRoute
   ProspectoIdRoute: typeof ProspectoIdRoute
+  ApiLeadsTokenRoute: typeof ApiLeadsTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -104,6 +167,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/captacion': {
+      id: '/captacion'
+      path: '/captacion'
+      fullPath: '/captacion'
+      preLoaderRoute: typeof CaptacionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/empresa': {
@@ -127,11 +197,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NuevoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reportes': {
+      id: '/reportes'
+      path: '/reportes'
+      fullPath: '/reportes'
+      preLoaderRoute: typeof ReportesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/super': {
       id: '/super'
       path: '/super'
       fullPath: '/super'
       preLoaderRoute: typeof SuperRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/f/$id': {
+      id: '/f/$id'
+      path: '/f/$id'
+      fullPath: '/f/$id'
+      preLoaderRoute: typeof FIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/prospecto/$id': {
@@ -141,16 +225,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProspectoIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/leads/$token': {
+      id: '/api/leads/$token'
+      path: '/api/leads/$token'
+      fullPath: '/api/leads/$token'
+      preLoaderRoute: typeof ApiLeadsTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CaptacionRoute: CaptacionRoute,
   EmpresaRoute: EmpresaRoute,
   LoginRoute: LoginRoute,
   NuevoRoute: NuevoRoute,
+  ReportesRoute: ReportesRoute,
   SuperRoute: SuperRoute,
+  FIdRoute: FIdRoute,
   ProspectoIdRoute: ProspectoIdRoute,
+  ApiLeadsTokenRoute: ApiLeadsTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

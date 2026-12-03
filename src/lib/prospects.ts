@@ -29,6 +29,8 @@ type FilaInteraccion = { id: string; canal: string; nota: string; created_at: st
 type FilaProspecto = {
   id: string; nombre: string; contacto: string; origen: string; estado: Estado;
   monto: number; ultimo_contacto: string; user_id: string; interacciones: FilaInteraccion[] | null;
+  entrada: "manual" | "formulario" | "webhook"; email: string | null; campana: string | null; anuncio: string | null;
+  utm_source: string | null; created_at: string; formulario_id: string | null;
 };
 function aProspecto(f: FilaProspecto): Prospecto {
   const interacciones: Interaccion[] = (f.interacciones ?? [])
@@ -37,6 +39,7 @@ function aProspecto(f: FilaProspecto): Prospecto {
   return {
     id: f.id, nombre: f.nombre, contacto: f.contacto, origen: f.origen, estado: f.estado,
     monto: Number(f.monto), ultimoContacto: f.ultimo_contacto, interacciones, responsableId: f.user_id,
+    entrada: f.entrada, email: f.email, campana: f.campana, anuncio: f.anuncio, fuente: f.utm_source, creado: f.created_at, formularioId: f.formulario_id,
   };
 }
 
@@ -45,7 +48,7 @@ export async function refrescar() {
   cargando = true;
   const { data, error } = await supabase
     .from("prospectos")
-    .select("id, nombre, contacto, origen, estado, monto, ultimo_contacto, user_id, interacciones(id, canal, nota, created_at)")
+    .select("id, nombre, contacto, origen, estado, monto, ultimo_contacto, user_id, entrada, email, campana, anuncio, utm_source, created_at, formulario_id, interacciones(id, canal, nota, created_at)")
     .eq("activo", true);
   cargando = false;
   if (error) {

@@ -47,7 +47,7 @@ function BarraEscritorio() {
   const empresa = cuenta?.empresa;
   const link = "rounded-lg px-3 py-2 text-sm font-semibold text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground";
   return (
-    <nav className="bg-hero hidden text-primary-foreground lg:block" style={estiloMarca(empresa)}>
+    <nav className="bg-hero hidden text-primary-foreground lg:block print:hidden" style={estiloMarca(empresa)}>
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-6">
         <div className="mr-4 flex items-center gap-2">
           {empresa?.logo_url ? <img src={empresa.logo_url} alt="" className="size-8 rounded-lg bg-white object-contain" /> : null}
@@ -57,6 +57,8 @@ function BarraEscritorio() {
           <Link to="/" className={link} activeOptions={{ exact: true }} activeProps={{ className: "bg-primary-foreground/15 !text-primary-foreground" }}>Prospectos</Link>
           <Link to="/nuevo" className={link} activeProps={{ className: "bg-primary-foreground/15 !text-primary-foreground" }}>Nuevo prospecto</Link>
         </>}
+        {perfil?.rol !== "superadmin" && <Link to="/reportes" className={link} activeProps={{ className: "bg-primary-foreground/15 !text-primary-foreground" }}>Reportes</Link>}
+        {perfil?.rol === "admin" && <Link to="/captacion" className={link} activeProps={{ className: "bg-primary-foreground/15 !text-primary-foreground" }}>Captación</Link>}
         {perfil?.rol === "admin" && <Link to="/empresa" className={link} activeProps={{ className: "bg-primary-foreground/15 !text-primary-foreground" }}>Mi empresa</Link>}
         {perfil?.rol === "superadmin" && <Link to="/super" className={link}>Panel superadmin</Link>}
         <div className="ml-auto flex items-center gap-3 text-sm">

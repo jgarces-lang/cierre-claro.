@@ -1,6 +1,6 @@
 export type Estado = "Nuevo" | "Cotizado" | "En Seguimiento" | "Cerrado";
 export const ESTADOS: Estado[] = ["Nuevo", "Cotizado", "En Seguimiento", "Cerrado"];
-export const ORIGENES = ["WhatsApp", "Instagram", "Facebook", "Referido", "Otro"];
+export const ORIGENES = ["WhatsApp", "Instagram", "Facebook", "Google", "TikTok", "Formulario web", "Integración", "Referido", "Otro"];
 export const CANALES = ["WhatsApp", "Llamada", "Instagram", "Correo", "En persona"];
 export const DIAS_PENDIENTE = 3;
 
@@ -10,7 +10,12 @@ export interface Prospecto {
   monto: number; ultimoContacto: string; interacciones: Interaccion[];
   /** Asesor responsable (multiempresa). */
   responsableId?: string;
+  /** Captación: cómo entró (manual, formulario, webhook) y de qué campaña/anuncio vino. */
+  entrada?: "manual" | "formulario" | "webhook";
+  email?: string | null; formularioId?: string | null; campana?: string | null; anuncio?: string | null; fuente?: string | null; creado?: string;
 }
+/** El lead llegó solo (formulario o integración) y nadie le ha escrito todavía. */
+export const llegoSolo = (p: Prospecto) => p.entrada !== undefined && p.entrada !== "manual" && p.estado === "Nuevo" && p.interacciones.every((i) => i.canal === "Formulario");
 
 const DAY = 86400000;
 export function diasDesde(iso: string, now = Date.now()) {
