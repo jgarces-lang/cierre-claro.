@@ -3,6 +3,8 @@ import { supabase } from "./supabase";
 import { alCambiarSesion } from "./auth";
 import type { Estado, Interaccion, Prospecto } from "./prospects-core";
 
+// Capa de datos de CierreClaro (multiempresa: RLS solo devuelve lo de la empresa del usuario;
+// el admin ve todo su equipo y el asesor solo lo que tiene a cargo).
 // Capa de datos de CierreClaro: las 3 pantallas leen y escriben SOLO a través de este archivo.
 // Todas las consultas van a Supabase con la sesión del usuario: RLS garantiza que cada
 // usuario solo vea y modifique SUS prospectos.
@@ -26,7 +28,7 @@ if (typeof window !== "undefined") {
 type FilaInteraccion = { id: string; canal: string; nota: string; created_at: string };
 type FilaProspecto = {
   id: string; nombre: string; contacto: string; origen: string; estado: Estado;
-  monto: number; ultimo_contacto: string; interacciones: FilaInteraccion[] | null;
+  monto: number; ultimo_contacto: string; user_id: string; interacciones: FilaInteraccion[] | null;
 };
 function aProspecto(f: FilaProspecto): Prospecto {
   const interacciones: Interaccion[] = (f.interacciones ?? [])
@@ -34,7 +36,7 @@ function aProspecto(f: FilaProspecto): Prospecto {
     .sort((a, b) => b.fecha.localeCompare(a.fecha));
   return {
     id: f.id, nombre: f.nombre, contacto: f.contacto, origen: f.origen, estado: f.estado,
-    monto: Number(f.monto), ultimoContacto: f.ultimo_contacto, interacciones,
+    monto: Number(f.monto), ultimoContacto: f.ultimo_contacto, interacciones, responsableId: f.user_id,
   };
 }
 
@@ -43,7 +45,7 @@ export async function refrescar() {
   cargando = true;
   const { data, error } = await supabase
     .from("prospectos")
-    .select("id, nombre, contacto, origen, estado, monto, ultimo_contacto, interacciones(id, canal, nota, created_at)")
+    .select("id, nombre, contacto, origen, estado, monto, ultimo_contacto, user_id, interacciones(id, canal, nota, created_at)")
     .eq("activo", true);
   cargando = false;
   if (error) {
@@ -119,6 +121,14 @@ export async function registrarInteraccion(id: string, canal: string, nota: stri
 export async function archivarProspecto(id: string): Promise<Resultado> {
   const { error } = await supabase.from("prospectos").update({ activo: false }).eq("id", id);
   if (error) return falla("No se pudo archivar el prospecto. Intenta de nuevo.");
+  await refrescar();
+  return ok;
+}
+
+/** Multiempresa: el admin le pasa un prospecto a otro asesor de su empresa. */
+export async function reasignarProspecto(id: string, asesorId: string): Promise<Resultado> {
+  const { error } = await supabase.rpc("reasignar_prospecto", { p_prospecto: id, p_asesor: asesorId });
+  if (error) return falla(error.message || "No se pudo reasignar el prospecto.");
   await refrescar();
   return ok;
 }

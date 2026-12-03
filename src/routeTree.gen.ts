@@ -10,13 +10,20 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as EmpresaRouteImport } from './routes/empresa'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as NuevoRouteImport } from './routes/nuevo'
+import { Route as SuperRouteImport } from './routes/super'
 import { Route as ProspectoIdRouteImport } from './routes/prospecto.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmpresaRoute = EmpresaRouteImport.update({
+  id: '/empresa',
+  path: '/empresa',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -29,6 +36,11 @@ const NuevoRoute = NuevoRouteImport.update({
   path: '/nuevo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SuperRoute = SuperRouteImport.update({
+  id: '/super',
+  path: '/super',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProspectoIdRoute = ProspectoIdRouteImport.update({
   id: '/prospecto/$id',
   path: '/prospecto/$id',
@@ -37,35 +49,51 @@ const ProspectoIdRoute = ProspectoIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/empresa': typeof EmpresaRoute
   '/login': typeof LoginRoute
   '/nuevo': typeof NuevoRoute
+  '/super': typeof SuperRoute
   '/prospecto/$id': typeof ProspectoIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/empresa': typeof EmpresaRoute
   '/login': typeof LoginRoute
   '/nuevo': typeof NuevoRoute
+  '/super': typeof SuperRoute
   '/prospecto/$id': typeof ProspectoIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/empresa': typeof EmpresaRoute
   '/login': typeof LoginRoute
   '/nuevo': typeof NuevoRoute
+  '/super': typeof SuperRoute
   '/prospecto/$id': typeof ProspectoIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/nuevo' | '/prospecto/$id'
+  fullPaths:
+    '/' | '/empresa' | '/login' | '/nuevo' | '/super' | '/prospecto/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/nuevo' | '/prospecto/$id'
-  id: '__root__' | '/' | '/login' | '/nuevo' | '/prospecto/$id'
+  to: '/' | '/empresa' | '/login' | '/nuevo' | '/super' | '/prospecto/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/empresa'
+    | '/login'
+    | '/nuevo'
+    | '/super'
+    | '/prospecto/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  EmpresaRoute: typeof EmpresaRoute
   LoginRoute: typeof LoginRoute
   NuevoRoute: typeof NuevoRoute
+  SuperRoute: typeof SuperRoute
   ProspectoIdRoute: typeof ProspectoIdRoute
 }
 
@@ -76,6 +104,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/empresa': {
+      id: '/empresa'
+      path: '/empresa'
+      fullPath: '/empresa'
+      preLoaderRoute: typeof EmpresaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -92,6 +127,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NuevoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/super': {
+      id: '/super'
+      path: '/super'
+      fullPath: '/super'
+      preLoaderRoute: typeof SuperRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/prospecto/$id': {
       id: '/prospecto/$id'
       path: '/prospecto/$id'
@@ -104,8 +146,10 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  EmpresaRoute: EmpresaRoute,
   LoginRoute: LoginRoute,
   NuevoRoute: NuevoRoute,
+  SuperRoute: SuperRoute,
   ProspectoIdRoute: ProspectoIdRoute,
 }
 export const routeTree = rootRouteImport

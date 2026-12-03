@@ -4,7 +4,8 @@ import { ArrowLeft, MessageCircle, Mail, Pencil, Archive, Sparkles, Copy, Loader
 import { z } from "zod";
 import { toast } from "sonner";
 import { Shell, Card, EstadoBadge, inputCls, btnPrimary } from "@/components/app-ui";
-import { useProspectos, cambiarEstado, registrarInteraccion, editarProspecto, archivarProspecto } from "@/lib/prospects";
+import { useProspectos, cambiarEstado, registrarInteraccion, editarProspecto, archivarProspecto, reasignarProspecto } from "@/lib/prospects";
+import { useMiCuenta, useEquipo, estiloMarca } from "@/lib/empresa";
 import { CANALES, ESTADOS, ORIGENES, formatCOP, diasDesde, type Estado, type Prospecto } from "@/lib/prospects-core";
 import { tokenActual } from "@/lib/auth";
 import { sugerirMensaje } from "@/lib/ia";
@@ -39,10 +40,12 @@ function Ficha({ p }: { p: Prospecto }) {
   const [editando, setEditando] = useState(false);
   const esCorreo = p.contacto.includes("@");
   const link = esCorreo ? `mailto:${p.contacto}` : `https://wa.me/${soloDigitos(p.contacto)}`;
+  const cuenta = useMiCuenta();
+  const esAdmin = cuenta?.perfil?.rol === "admin";
 
   return (
     <Shell>
-      <header className="bg-hero rounded-b-3xl px-5 pb-6 pt-6 text-primary-foreground">
+      <header style={estiloMarca(cuenta?.empresa ?? null)} className="bg-hero rounded-b-3xl px-5 pb-6 pt-6 text-primary-foreground lg:mt-6 lg:rounded-3xl lg:px-8">
         <div className="flex items-center justify-between">
           <Link to="/" aria-label="Volver" className="flex size-12 items-center justify-center rounded-full bg-primary-foreground/10"><ArrowLeft className="size-5" /></Link>
           {!editando && (
@@ -55,7 +58,8 @@ function Ficha({ p }: { p: Prospecto }) {
         <p className="mt-1 text-3xl font-extrabold text-accent">{formatCOP(p.monto)}</p>
         <p className="text-xs opacity-80">Monto estimado · último contacto hace {diasDesde(p.ultimoContacto)} días</p>
       </header>
-      <div className="space-y-4 px-5 pt-5">
+      <div className="space-y-4 px-5 pt-5 lg:grid lg:grid-cols-5 lg:items-start lg:gap-6 lg:space-y-0 lg:px-0">
+        <div className="space-y-4 lg:col-span-2">
         {editando ? (
           <EditarDatos p={p} onListo={() => setEditando(false)} />
         ) : (
@@ -67,8 +71,12 @@ function Ficha({ p }: { p: Prospecto }) {
             <div className="flex items-center gap-2 text-sm text-muted-foreground">Estado actual: <EstadoBadge estado={p.estado} /></div>
           </Card>
         )}
-        <MensajeIA p={p} />
+        {esAdmin && <Reasignar p={p} />}
         <CambiarEstado p={p} />
+        <div className="hidden lg:block"><Archivar p={p} /></div>
+        </div>
+        <div className="space-y-4 lg:col-span-3">
+        <MensajeIA p={p} />
         <RegistrarInteraccion p={p} />
         <section>
           <h2 className="px-1 font-bold">Historial</h2>
@@ -85,9 +93,35 @@ function Ficha({ p }: { p: Prospecto }) {
             {p.interacciones.length === 0 && <p className="text-sm text-muted-foreground">Aún no hay interacciones.</p>}
           </ol>
         </section>
-        <Archivar p={p} />
+        <div className="lg:hidden"><Archivar p={p} /></div>
+        </div>
       </div>
     </Shell>
+  );
+}
+
+// ---------- Solo admin: pasar el prospecto a otro asesor de su empresa ----------
+function Reasignar({ p }: { p: Prospecto }) {
+  const { equipo } = useEquipo(true);
+  const [guardando, setGuardando] = useState(false);
+  const activos = (equipo ?? []).filter((u) => u.activo && u.rol !== "superadmin");
+  async function cambiar(asesorId: string) {
+    if (!asesorId || asesorId === p.responsableId) return;
+    setGuardando(true);
+    const r = await reasignarProspecto(p.id, asesorId);
+    setGuardando(false);
+    if (r.error) toast.error(r.error);
+    else toast.success("Prospecto reasignado");
+  }
+  return (
+    <Card>
+      <h2 className="font-bold">A cargo de</h2>
+      <p className="mt-1 text-xs text-muted-foreground">Como administrador puedes pasar este cliente a otra persona de tu equipo.</p>
+      <select aria-label="Responsable" disabled={guardando || !equipo} className={inputCls + " mt-3"} value={p.responsableId ?? ""} onChange={(e) => cambiar(e.target.value)}>
+        {!p.responsableId && <option value="">Sin responsable</option>}
+        {activos.map((u) => <option key={u.id} value={u.id}>{u.nombre} · {u.rol === "admin" ? "admin" : "asesor"}</option>)}
+      </select>
+    </Card>
   );
 }
 

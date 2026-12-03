@@ -8,6 +8,8 @@ export interface Interaccion { id: string; fecha: string; canal: string; nota: s
 export interface Prospecto {
   id: string; nombre: string; contacto: string; origen: string; estado: Estado;
   monto: number; ultimoContacto: string; interacciones: Interaccion[];
+  /** Asesor responsable (multiempresa). */
+  responsableId?: string;
 }
 
 const DAY = 86400000;
@@ -21,8 +23,9 @@ export function ordenarPorAtraso(list: Prospecto[], now = Date.now()) {
   return [...list].sort((a, b) => diasDesde(b.ultimoContacto, now) - diasDesde(a.ultimoContacto, now));
 }
 export function activos(list: Prospecto[]) { return list.filter((p) => p.estado !== "Cerrado"); }
-export function pendientes(list: Prospecto[], now = Date.now()) {
-  return activos(list).filter((p) => diasDesde(p.ultimoContacto, now) >= DIAS_PENDIENTE);
+/** Prospectos atrasados. Los días de alerta son un parámetro de cada empresa (3 por defecto). */
+export function pendientes(list: Prospecto[], now = Date.now(), dias = DIAS_PENDIENTE) {
+  return activos(list).filter((p) => diasDesde(p.ultimoContacto, now) >= dias);
 }
 
 export function semilla(now = Date.now()): Prospecto[] {
