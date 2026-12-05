@@ -59,7 +59,19 @@
   --color-cta-foreground: var(--cta-foreground);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
+  --color-hero-foreground: var(--hero-foreground);
+  --color-etapa-nuevo: var(--etapa-nuevo);
+  --color-etapa-nuevo-fg: var(--etapa-nuevo-fg);
+  --color-etapa-cotizado: var(--etapa-cotizado);
+  --color-etapa-cotizado-fg: var(--etapa-cotizado-fg);
+  --color-etapa-seguimiento: var(--etapa-seguimiento);
+  --color-etapa-seguimiento-fg: var(--etapa-seguimiento-fg);
+  --color-etapa-cerrado: var(--etapa-cerrado);
+  --color-etapa-cerrado-fg: var(--etapa-cerrado-fg);
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  /* Letra pequeña más legible en celular: 13 px en vez de 12 px. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.15rem;
   --shadow-card: var(--shadow-card);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -80,33 +92,53 @@
 }
 
 :root {
+  /*
+   * Paleta CierreClaro · "Pizarra y menta"
+   * Azul pizarra suave para la marca, menta para lo positivo y ámbar cálido para las alertas.
+   * Contraste cómodo: textos legibles (AA) pero sin el negro puro ni el blanco quemado.
+   */
+  color-scheme: light;
   --radius: 1rem;
-  --background: oklch(0.975 0.006 240);
-  --foreground: oklch(0.22 0.05 258);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.05 258);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.05 258);
-  --primary: oklch(0.29 0.08 260);
-  --primary-foreground: oklch(0.98 0.005 240);
-  --secondary: oklch(0.94 0.015 250);
-  --secondary-foreground: oklch(0.29 0.08 260);
-  --muted: oklch(0.95 0.008 245);
-  --muted-foreground: oklch(0.5 0.03 255);
-  --accent: oklch(0.62 0.14 162);
-  --accent-foreground: oklch(0.99 0.01 162);
-  --accent-soft: oklch(0.94 0.05 162);
-  --cta: oklch(0.45 0.12 165);
-  --cta-foreground: oklch(0.99 0.01 165);
-  --warning: oklch(0.72 0.15 65);
-  --warning-soft: oklch(0.95 0.05 75);
-  --destructive: oklch(0.577 0.245 27.325);
+  --background: oklch(0.975 0.007 245);
+  --foreground: oklch(0.28 0.035 258);
+  --card: oklch(0.995 0.002 245);
+  --card-foreground: oklch(0.28 0.035 258);
+  --popover: oklch(0.995 0.002 245);
+  --popover-foreground: oklch(0.28 0.035 258);
+  --primary: oklch(0.38 0.07 258);
+  --primary-foreground: oklch(0.98 0.006 245);
+  --secondary: oklch(0.945 0.014 250);
+  --secondary-foreground: oklch(0.38 0.07 258);
+  --muted: oklch(0.955 0.008 248);
+  --muted-foreground: oklch(0.53 0.028 255);
+  --accent: oklch(0.68 0.115 168);
+  --accent-foreground: oklch(0.99 0.01 168);
+  --accent-soft: oklch(0.95 0.035 168);
+  --cta: oklch(0.53 0.11 167);
+  --cta-foreground: oklch(0.99 0.01 167);
+  --warning: oklch(0.73 0.13 68);
+  --warning-soft: oklch(0.955 0.04 80);
+  --destructive: oklch(0.6 0.19 25);
   --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.91 0.012 250);
-  --input: oklch(0.89 0.015 250);
-  --ring: oklch(0.62 0.14 162);
-  --shadow-card: 0 1px 2px oklch(0.29 0.08 260 / 6%), 0 8px 24px -12px oklch(0.29 0.08 260 / 18%);
-  --gradient-hero: linear-gradient(140deg, oklch(0.29 0.08 260), oklch(0.36 0.09 230));
+  --border: oklch(0.915 0.011 250);
+  --input: oklch(0.895 0.013 250);
+  --ring: oklch(0.68 0.115 168);
+  --shadow-card: 0 1px 2px oklch(0.38 0.07 258 / 5%), 0 10px 26px -14px oklch(0.38 0.07 258 / 16%);
+  --gradient-hero: linear-gradient(140deg, oklch(0.39 0.07 258), oklch(0.48 0.075 228));
+  --hero-foreground: oklch(0.98 0.006 245);
+  /* Etapas del embudo: fijas, suaves y pensadas para leerse bien en claro y en oscuro */
+  --etapa-nuevo: oklch(0.935 0.022 250);
+  --etapa-nuevo-fg: oklch(0.4 0.07 258);
+  --etapa-cotizado: oklch(0.945 0.055 85);
+  --etapa-cotizado-fg: oklch(0.47 0.09 62);
+  --etapa-seguimiento: oklch(0.935 0.035 205);
+  --etapa-seguimiento-fg: oklch(0.43 0.07 215);
+  --etapa-cerrado: oklch(0.925 0.06 165);
+  --etapa-cerrado-fg: oklch(0.41 0.09 165);
+  --embudo-1: oklch(0.42 0.07 258);
+  --embudo-2: oklch(0.55 0.09 240);
+  --embudo-3: oklch(0.66 0.11 175);
+  --embudo-4: oklch(0.53 0.11 167);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -122,6 +154,49 @@
   --sidebar-ring: oklch(0.704 0.04 256.788);
 }
 
+/* Modo oscuro: pizarra profunda (no negro), textos marfil y la misma menta, un poco más luminosa. */
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.195 0.02 258);
+  --foreground: oklch(0.92 0.01 250);
+  --card: oklch(0.235 0.022 258);
+  --card-foreground: oklch(0.92 0.01 250);
+  --popover: oklch(0.25 0.022 258);
+  --popover-foreground: oklch(0.92 0.01 250);
+  --primary: oklch(0.83 0.055 245);
+  --primary-foreground: oklch(0.21 0.03 258);
+  --secondary: oklch(0.285 0.025 258);
+  --secondary-foreground: oklch(0.88 0.03 245);
+  --muted: oklch(0.27 0.02 258);
+  --muted-foreground: oklch(0.71 0.022 250);
+  --accent: oklch(0.73 0.11 168);
+  --accent-foreground: oklch(0.2 0.035 168);
+  --accent-soft: oklch(0.3 0.045 168);
+  --cta: oklch(0.7 0.11 167);
+  --cta-foreground: oklch(0.19 0.035 167);
+  --warning: oklch(0.79 0.12 72);
+  --warning-soft: oklch(0.31 0.045 70);
+  --destructive: oklch(0.68 0.17 25);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(0.31 0.022 258);
+  --input: oklch(0.34 0.024 258);
+  --ring: oklch(0.73 0.11 168);
+  --shadow-card: 0 1px 2px oklch(0 0 0 / 25%), 0 12px 28px -14px oklch(0 0 0 / 55%);
+  --gradient-hero: linear-gradient(140deg, oklch(0.29 0.045 258), oklch(0.34 0.055 228));
+  --hero-foreground: oklch(0.96 0.008 245);
+  --etapa-nuevo: oklch(0.32 0.035 255);
+  --etapa-nuevo-fg: oklch(0.87 0.045 248);
+  --etapa-cotizado: oklch(0.34 0.055 72);
+  --etapa-cotizado-fg: oklch(0.89 0.085 85);
+  --etapa-seguimiento: oklch(0.32 0.045 210);
+  --etapa-seguimiento-fg: oklch(0.87 0.055 205);
+  --etapa-cerrado: oklch(0.33 0.065 165);
+  --etapa-cerrado-fg: oklch(0.88 0.095 165);
+  --embudo-1: oklch(0.6 0.06 255);
+  --embudo-2: oklch(0.7 0.08 240);
+  --embudo-3: oklch(0.75 0.1 175);
+  --embudo-4: oklch(0.7 0.11 167);
+}
 
 @layer base {
   * {
@@ -135,3 +210,24 @@
 }
 
 @utility bg-hero { background-image: var(--gradient-hero); }
+
+/* Dentro del encabezado de color el texto siempre va claro, en los dos modos. */
+.bg-hero { --primary-foreground: var(--hero-foreground); color: var(--hero-foreground); }
+
+/* Cambio de modo suave */
+html.cambiando-tema * { transition: background-color .25s ease, border-color .25s ease, color .25s ease !important; }
+
+/* Números de ancho parejo: montos y cifras se alinean en listas y reportes. */
+body { font-variant-numeric: tabular-nums; }
+
+/* Opción seleccionada (filtros y etapas): azul pizarra en claro, menta suave en oscuro. */
+@utility chip-on {
+  border-color: var(--primary);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+.dark .chip-on {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}

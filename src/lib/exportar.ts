@@ -1,3 +1,5 @@
+import { ETAPAS_BASE, type Etapas } from "./etapas";
+import type { Estado } from "./prospects-core";
 import { supabase } from "./supabase";
 import { crearXlsx, descargar, type Hoja } from "./xlsx";
 
@@ -19,7 +21,7 @@ export type Fila = { nombre: string | null; leads: number; cerrados: number; mon
 const fecha = (s: string | null) => (s ? new Date(s) : null);
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0);
 
-export async function exportarExcel(reporte: Reporte | null, nombreEmpresa: string) {
+export async function exportarExcel(reporte: Reporte | null, nombreEmpresa: string, etapas: Etapas = ETAPAS_BASE) {
   const [{ data: pros, error }, { data: inter }, { data: equipo }] = await Promise.all([
     supabase.from("prospectos").select("id, created_at, nombre, contacto, email, origen, estado, monto, ultimo_contacto, cerrado_at, activo, entrada, campana, anuncio, utm_source, utm_medium, utm_campaign, utm_content, user_id").order("created_at", { ascending: false }),
     supabase.from("interacciones").select("created_at, canal, nota, prospecto_id, user_id").order("created_at", { ascending: false }),
@@ -67,7 +69,7 @@ export async function exportarExcel(reporte: Reporte | null, nombreEmpresa: stri
     nombre: "Prospectos", anchos: [18, 26, 18, 26, 14, 15, 14, 18, 18, 10, 22, 12, 24, 24, 14, 12, 22, 22],
     filas: [
       ["Creado", "Nombre", "Contacto", "Correo", "Origen", "Estado", "Monto ($)", "Último contacto", "Cerrado el", "Activo", "Responsable", "Entrada", "Campaña", "Anuncio", "utm_source", "utm_medium", "utm_campaign", "utm_content"],
-      ...pros.map((p) => [fecha(p.created_at), p.nombre, p.contacto, p.email, p.origen, p.estado, Number(p.monto), fecha(p.ultimo_contacto), fecha(p.cerrado_at),
+      ...pros.map((p) => [fecha(p.created_at), p.nombre, p.contacto, p.email, p.origen, etapas[p.estado as Estado]?.nombre ?? p.estado, Number(p.monto), fecha(p.ultimo_contacto), fecha(p.cerrado_at),
         p.activo ? "Sí" : "Archivado", quien.get(p.user_id) ?? "", p.entrada, p.campana, p.anuncio, p.utm_source, p.utm_medium, p.utm_campaign, p.utm_content]),
     ],
   });

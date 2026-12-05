@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Loader2, LogIn } from "lucide-react";
-import { inputCls, btnPrimary } from "@/components/app-ui";
+import { inputCls, btnPrimary, BotonTema } from "@/components/app-ui";
 import { iniciarSesion, useSesion } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 
@@ -35,7 +35,6 @@ function Login() {
       if (fila) setMarca(fila as Marca);
     });
   }, [slug]);
-  const estiloHero = marca && marca.color_primario !== "#12355B" ? { background: `linear-gradient(135deg, ${marca.color_primario}, #0b1f36)` } : undefined;
 
   // Si ya hay sesión, directo al inicio.
   useEffect(() => { if (sesion) navigate({ to: "/" }); }, [sesion, navigate]);
@@ -53,7 +52,8 @@ function Login() {
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-background lg:max-w-none lg:flex-row">
-      <header style={estiloHero} className="bg-hero rounded-b-3xl px-6 pb-10 pt-14 text-primary-foreground lg:flex lg:w-1/2 lg:flex-col lg:justify-center lg:rounded-none lg:px-16">
+      <header className="relative bg-hero rounded-b-3xl px-6 pb-10 pt-14 text-primary-foreground lg:flex lg:w-1/2 lg:flex-col lg:justify-center lg:rounded-none lg:px-16">
+        <div className="absolute right-4 top-4"><BotonTema /></div>
         <div className="flex items-center gap-3">
           {marca?.logo_url && <img src={marca.logo_url} alt="" className="size-10 rounded-xl bg-white object-contain p-1" />}
           <p className="text-sm font-medium opacity-80">{marca ? marca.nombre : "CierreClaro"}</p>

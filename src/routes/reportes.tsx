@@ -4,8 +4,9 @@ import { ArrowLeft, ChevronLeft, ChevronRight, Download, Loader2, Printer, Snowf
 import { toast } from "sonner";
 import { Shell, Card } from "@/components/app-ui";
 import { supabase } from "@/lib/supabase";
-import { useMiCuenta, estiloMarca } from "@/lib/empresa";
+import { useMiCuenta } from "@/lib/empresa";
 import { formatCOP } from "@/lib/prospects-core";
+import { etapasDe } from "@/lib/etapas";
 import { exportarExcel, type Fila, type Reporte } from "@/lib/exportar";
 
 export const Route = createFileRoute("/reportes")({
@@ -37,14 +38,14 @@ function Reportes() {
   const mover = (n: number) => setMes(new Date(mes.getFullYear(), mes.getMonth() + n, 1));
   async function excel() {
     setExportando(true);
-    try { await exportarExcel(r ?? null, cuenta?.empresa?.nombre ?? "cierreclaro"); toast.success("Excel descargado"); }
+    try { await exportarExcel(r ?? null, cuenta?.empresa?.nombre ?? "cierreclaro", etapasDe(cuenta?.empresa)); toast.success("Excel descargado"); }
     catch { toast.error("No se pudo generar el Excel."); }
     setExportando(false);
   }
 
   return (
     <>
-      <header style={estiloMarca(cuenta?.empresa)} className="bg-hero rounded-b-3xl px-5 pb-6 pt-6 text-primary-foreground lg:mt-6 lg:rounded-3xl lg:px-8 print:rounded-none">
+      <header className="bg-hero rounded-b-3xl px-5 pb-6 pt-6 text-primary-foreground lg:mt-6 lg:rounded-3xl lg:px-8 print:rounded-none">
         <Link to="/" className="inline-flex items-center gap-1 text-sm opacity-80 lg:hidden print:hidden"><ArrowLeft className="size-4" /> Volver</Link>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -90,11 +91,11 @@ function Contenido({ r, esAdmin }: { r: Reporte; esAdmin: boolean }) {
             {r.por_dia.map((d) => (
               <div key={d.dia} className="group relative flex-1">
                 <div className="w-full rounded-t bg-accent/80 transition group-hover:bg-accent" style={{ height: `${(d.leads / maxDia) * 128}px`, minHeight: d.leads ? 4 : 1 }} />
-                <span className="pointer-events-none absolute -top-6 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded bg-foreground px-1.5 py-0.5 text-[10px] text-background group-hover:block">{Number(d.dia.slice(8))}: {d.leads}</span>
+                <span className="pointer-events-none absolute -top-6 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded bg-foreground px-1.5 py-0.5 text-xs text-background group-hover:block">{Number(d.dia.slice(8))}: {d.leads}</span>
               </div>
             ))}
           </div>
-          <div className="mt-1 flex justify-between text-[10px] text-muted-foreground"><span>1</span><span>{r.por_dia.length}</span></div>
+          <div className="mt-1 flex justify-between text-xs text-muted-foreground"><span>1</span><span>{r.por_dia.length}</span></div>
         </Card>
         <Card className="lg:col-span-2">
           <h2 className="font-bold">Embudo del mes</h2>
@@ -103,7 +104,7 @@ function Contenido({ r, esAdmin }: { r: Reporte; esAdmin: boolean }) {
             {([["Llegaron", e.llegaron], ["Les escribieron / avanzaron", e.avanzaron], ["Cotizaron", e.cotizaron], ["Cerraron", e.cerraron]] as const).map(([t, n], i) => (
               <div key={t}>
                 <div className="flex justify-between text-sm"><span>{t}</span><span className="font-bold">{n} <span className="font-normal text-muted-foreground">· {pct(n, e.llegaron)}%</span></span></div>
-                <div className="mt-1 h-3 rounded-full bg-secondary"><div className="h-3 rounded-full" style={{ width: `${Math.max(pct(n, e.llegaron), n ? 3 : 0)}%`, background: ["#12355B", "#2563A8", "#0E9F6E", "#056b49"][i] }} /></div>
+                <div className="mt-1 h-3 rounded-full bg-secondary"><div className="h-3 rounded-full" style={{ width: `${Math.max(pct(n, e.llegaron), n ? 3 : 0)}%`, background: `var(--embudo-${i + 1})` }} /></div>
               </div>
             ))}
           </div>

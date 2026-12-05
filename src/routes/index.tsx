@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Search, Plus, ChevronRight, LogOut, Sparkles, Loader2, Users, BarChart3, Zap } from "lucide-react";
-import { Shell, Card, EstadoBadge, inputCls, btnPrimary } from "@/components/app-ui";
+import { useEtapas } from "@/lib/empresa";
+import { Shell, BotonTema, Card, EstadoBadge, inputCls, btnPrimary } from "@/components/app-ui";
 import { useProspectos } from "@/lib/prospects";
 import { cerrarSesion, tokenActual } from "@/lib/auth";
 import { aQuienEscribir } from "@/lib/ia";
-import { useMiCuenta, useEquipo, diasAlerta, estiloMarca } from "@/lib/empresa";
-import { activos, diasDesde, formatCOP, llegoSolo, ordenarPorAtraso, pendientes, ESTADOS, type Estado } from "@/lib/prospects-core";
+import { useMiCuenta, useEquipo, diasAlerta } from "@/lib/empresa";
+import { activos, diasDesde, formatCOP, llegoSolo, ordenarPorAtraso, pendientes, ESTADOS, type Estado, type Prospecto } from "@/lib/prospects-core";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -29,6 +30,7 @@ function Inicio() {
   const dias = diasAlerta(cuenta);
   const { equipo } = useEquipo(esAdmin);
   const [q, setQ] = useState("");
+  const etapas = useEtapas();
   const [filtroEstado, setFiltroEstado] = useState<Estado | "Todos">("Todos");
   const filtrados = useMemo(() => {
     if (!lista) return [];
@@ -42,13 +44,17 @@ function Inicio() {
 
   return (
     <Shell>
-      <header className="bg-hero rounded-b-3xl px-5 pb-6 pt-8 text-primary-foreground lg:mt-6 lg:rounded-3xl lg:px-8" style={estiloMarca(cuenta?.empresa)}>
+      <header className="bg-hero rounded-b-3xl px-5 pb-6 pt-8 text-primary-foreground lg:mt-6 lg:rounded-3xl lg:px-8">
         <div className="flex items-center justify-between lg:hidden">
-          <p className="text-sm font-medium opacity-80">{cuenta?.empresa?.nombre ?? "CierreClaro"}</p>
+          <div className="flex items-center gap-2">
+            {cuenta?.empresa?.logo_url && <img src={cuenta.empresa.logo_url} alt="" className="size-8 rounded-lg bg-white object-contain p-0.5" />}
+            <p className="text-sm font-medium opacity-80">{cuenta?.empresa?.nombre ?? "CierreClaro"}</p>
+          </div>
           <div className="flex flex-wrap justify-end gap-2">
             <Link to="/reportes" aria-label="Reportes" className="flex items-center gap-1 rounded-full bg-primary-foreground/10 px-3 py-1.5 text-xs font-semibold"><BarChart3 className="size-3.5" /> Reporte</Link>
             {esAdmin && <Link to="/captacion" aria-label="Captación" className="flex items-center gap-1 rounded-full bg-primary-foreground/10 px-3 py-1.5 text-xs font-semibold"><Zap className="size-3.5" /></Link>}
             {esAdmin && <Link to="/empresa" aria-label="Mi empresa" className="flex items-center gap-1 rounded-full bg-primary-foreground/10 px-3 py-1.5 text-xs font-semibold"><Users className="size-3.5" /></Link>}
+            <BotonTema />
             <button onClick={() => cerrarSesion()} className="flex items-center gap-1 rounded-full bg-primary-foreground/10 px-3 py-1.5 text-xs font-semibold">
               <LogOut className="size-3.5" />
             </button>
@@ -66,7 +72,7 @@ function Inicio() {
             </div>
             <div className="rounded-2xl bg-accent p-4 text-accent-foreground">
               <p className="text-3xl font-extrabold">{lista ? pendientes(lista, Date.now(), dias).length : "–"}</p>
-              <p className="text-xs opacity-90">Seguimiento pendiente ({dias}+ días)</p>
+              <p className="text-xs opacity-90">Seguimiento pendiente <span className="whitespace-nowrap">({dias}+ días)</span></p>
             </div>
           </div>
         </div>
@@ -81,7 +87,7 @@ function Inicio() {
           <div className="mt-4 flex gap-2 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible">
             {(["Todos", ...ESTADOS] as const).map((e) => (
               <button key={e} type="button" onClick={() => setFiltroEstado(e)}
-                className={"h-10 shrink-0 rounded-full border px-4 text-sm font-semibold transition " + (filtroEstado === e ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card")}>{e}</button>
+                className={"h-10 shrink-0 rounded-full border px-4 text-sm font-semibold transition " + (filtroEstado === e ? "chip-on" : "border-input bg-card")}>{e === "Todos" ? e : etapas[e].nombre}</button>
             ))}
           </div>
           <div className="mt-5 hidden lg:block">
@@ -101,7 +107,7 @@ function Inicio() {
                     <Card className="flex h-full items-center gap-3 p-4 transition hover:shadow-md active:scale-[0.99]">
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-base font-bold">{p.nombre}</p>
-                        {caliente && <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-cta px-2.5 py-0.5 text-[11px] font-bold text-cta-foreground"><Zap className="size-3" /> Lead nuevo · {p.origen}{p.campana ? ` · ${p.campana}` : ""}</p>}
+                        {caliente && <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-cta px-2.5 py-0.5 text-xs font-bold text-cta-foreground"><Zap className="size-3" /> Lead nuevo · {p.origen}{p.campana ? ` · ${p.campana}` : ""}</p>}
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                           <EstadoBadge estado={p.estado} />
                           <span className="text-sm font-semibold text-primary">{formatCOP(p.monto)}</span>
@@ -119,12 +125,43 @@ function Inicio() {
             })}
           </ul>
           {lista && filtrados.length === 0 && <p className="py-10 text-center text-muted-foreground">No encontramos prospectos con ese filtro.</p>}
+          {lista && filtroEstado === "Todos" && !q && filtrados.length <= 6 && <ResumenEmbudo lista={lista} dias={dias} />}
           <div className="mt-6 mb-10 lg:hidden">
             <Link to="/nuevo" className={btnPrimary + " whitespace-nowrap px-6"}><Plus className="size-5 shrink-0" /> Nuevo prospecto</Link>
           </div>
         </section>
       </div>
     </Shell>
+  );
+}
+
+/** Ocupa el espacio libre del computador con un vistazo del embudo. */
+function ResumenEmbudo({ lista, dias }: { lista: Prospecto[]; dias: number }) {
+  const etapas = useEtapas();
+  const enJuego = lista.filter((p) => p.estado !== "Cerrado").reduce((t, p) => t + Number(p.monto || 0), 0);
+  const atrasados = lista.filter((p) => p.estado !== "Cerrado" && diasDesde(p.ultimoContacto) >= dias).length;
+  return (
+    <Card className="mt-4 hidden p-5 lg:block">
+      <div className="flex items-baseline justify-between gap-4">
+        <p className="font-bold">Tu embudo hoy</p>
+        <p className="text-sm text-muted-foreground">En juego: <b className="text-foreground">{formatCOP(enJuego)}</b></p>
+      </div>
+      <div className="mt-4 grid grid-cols-4 gap-3">
+        {ESTADOS.map((e) => {
+          const de = lista.filter((p) => p.estado === e);
+          return (
+            <div key={e} className="rounded-2xl bg-muted p-3">
+              <EstadoBadge estado={e} />
+              <p className="mt-2 text-2xl font-extrabold">{de.length}</p>
+              <p className="truncate text-xs text-muted-foreground" title={etapas[e].nombre}>{formatCOP(de.reduce((t, p) => t + Number(p.monto || 0), 0))}</p>
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-4 text-sm text-muted-foreground">
+        {atrasados === 0 ? `Vas al día 👌 Nadie lleva ${dias} días o más sin respuesta.` : `Tienes ${atrasados} ${atrasados === 1 ? "cliente que lleva" : "clientes que llevan"} ${dias} días o más sin respuesta: empieza por ahí.`}
+      </p>
+    </Card>
   );
 }
 

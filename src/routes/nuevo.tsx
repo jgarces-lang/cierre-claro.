@@ -5,6 +5,7 @@ import { z } from "zod";
 import { Shell, inputCls, btnPrimary } from "@/components/app-ui";
 import { crearProspecto } from "@/lib/prospects";
 import { toast } from "sonner";
+import { useEtapas } from "@/lib/empresa";
 import { ESTADOS, ORIGENES, type Estado } from "@/lib/prospects-core";
 
 export const Route = createFileRoute("/nuevo")({
@@ -40,6 +41,7 @@ function Field({ label, error, children }: { label: string; error?: string | und
 
 function Nuevo() {
   const nav = useNavigate();
+  const etapas = useEtapas();
   const [f, setF] = useState({ nombre: "", contacto: "", origen: "WhatsApp", estado: "Nuevo" as Estado, monto: "", nota: "" });
   const [err, setErr] = useState<Record<string, string>>({});
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -80,7 +82,7 @@ function Nuevo() {
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             {ESTADOS.map((s) => (
               <button type="button" key={s} onClick={() => setF({ ...f, estado: s })}
-                className={"h-12 rounded-xl border text-sm font-semibold transition " + (f.estado === s ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card")}>{s}</button>
+                className={"h-12 rounded-xl border text-sm font-semibold transition " + (f.estado === s ? "chip-on" : "border-input bg-card")}>{etapas[s].nombre}</button>
             ))}
           </div>
         </Field></div>

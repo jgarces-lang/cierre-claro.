@@ -4,7 +4,7 @@ import { ArrowLeft, Copy, ExternalLink, Eye, EyeOff, FileText, Pause, Pencil, Pl
 import { toast } from "sonner";
 import { Shell, Card, inputCls } from "@/components/app-ui";
 import { supabase } from "@/lib/supabase";
-import { useMiCuenta, estiloMarca } from "@/lib/empresa";
+import { useMiCuenta } from "@/lib/empresa";
 import { useProspectos } from "@/lib/prospects";
 
 export const Route = createFileRoute("/captacion")({
@@ -44,7 +44,7 @@ function Captacion() {
 
   return (
     <>
-      <header style={estiloMarca(cuenta?.empresa)} className="bg-hero rounded-b-3xl px-5 pb-6 pt-6 text-primary-foreground lg:mt-6 lg:rounded-3xl lg:px-8">
+      <header className="bg-hero rounded-b-3xl px-5 pb-6 pt-6 text-primary-foreground lg:mt-6 lg:rounded-3xl lg:px-8">
         <Link to="/" className="inline-flex items-center gap-1 text-sm opacity-80 lg:hidden"><ArrowLeft className="size-4" /> Volver</Link>
         <h1 className="mt-2 text-2xl font-extrabold lg:text-3xl">Captación de leads</h1>
         <p className="mt-1 text-sm opacity-80">Que los clientes lleguen solos a tu CRM: sin digitar, con su campaña y repartidos a tu equipo.</p>

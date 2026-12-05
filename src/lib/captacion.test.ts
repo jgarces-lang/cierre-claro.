@@ -24,3 +24,14 @@ describe("captación", () => {
     expect(blob.size).toBeGreaterThan(500);
   });
 });
+
+import { etapasDe, ETAPAS_BASE } from "./etapas";
+describe("etapas por empresa", () => {
+  it("usa los nombres propios y completa con los de siempre", () => {
+    const e = etapasDe({ etapas: { Cotizado: { nombre: "Propuesta enviada" }, Cerrado: { nombre: "  " } } });
+    expect(e.Cotizado.nombre).toBe("Propuesta enviada");
+    expect(e.Cerrado.nombre).toBe("Cerrado");
+    expect(e.Nuevo).toEqual(ETAPAS_BASE.Nuevo);
+    expect(etapasDe(null)).toEqual(ETAPAS_BASE);
+  });
+});

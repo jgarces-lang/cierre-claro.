@@ -1,14 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Download, Palette, UserPlus, Users, Gauge, Link2 } from "lucide-react";
+import { ArrowLeft, Download, Palette, UserPlus, Users, Gauge, Link2, ImageUp, Trash2, Workflow, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
-import { Shell, Card, inputCls } from "@/components/app-ui";
+import { Shell, Card, EstadoBadge, estadoClass, inputCls } from "@/components/app-ui";
 import { supabase } from "@/lib/supabase";
 import { tokenActual } from "@/lib/auth";
 import { crearAsesor } from "@/lib/admin";
-import { refrescarCuenta, useEquipo, useMiCuenta, estiloMarca, type Empresa } from "@/lib/empresa";
+import { refrescarCuenta, useEquipo, useMiCuenta, type Empresa } from "@/lib/empresa";
 import { useProspectos } from "@/lib/prospects";
 import { formatCOP } from "@/lib/prospects-core";
+import { subirLogo, quitarLogo } from "@/lib/logo";
+import { ETAPAS_BASE, etapasDe } from "@/lib/etapas";
+import { ESTADOS } from "@/lib/prospects-core";
 import { exportarExcel } from "@/lib/exportar";
 
 export const Route = createFileRoute("/empresa")({
@@ -32,7 +35,7 @@ function Contenido() {
   if (!empresa || !cuenta?.perfil) return null;
   return (
     <>
-      <header className="bg-hero rounded-b-3xl px-5 pb-6 pt-6 text-primary-foreground lg:mt-6 lg:rounded-3xl lg:px-8" style={estiloMarca(empresa)}>
+      <header className="bg-hero rounded-b-3xl px-5 pb-6 pt-6 text-primary-foreground lg:mt-6 lg:rounded-3xl lg:px-8">
         <Link to="/" aria-label="Volver" className="flex size-11 items-center justify-center rounded-full bg-primary-foreground/10 lg:hidden"><ArrowLeft className="size-5" /></Link>
         <p className="mt-3 text-sm opacity-80 lg:mt-0">Panel del administrador</p>
         <h1 className="text-2xl font-extrabold lg:text-3xl">{empresa.nombre}</h1>
@@ -44,7 +47,9 @@ function Contenido() {
           <AgregarAsesor recargar={recargar} />
         </div>
         <div className="space-y-4">
+          <LogoEmpresa empresa={empresa} />
           <MarcaYParametros empresa={empresa} />
+          <EtapasEmbudo empresa={empresa} />
           <EnlaceMarca slug={empresa.slug} />
           <Exportar />
         </div>
@@ -136,7 +141,7 @@ function AgregarAsesor({ recargar }: { recargar: () => void }) {
 }
 
 function MarcaYParametros({ empresa }: { empresa: Empresa }) {
-  const [f, setF] = useState({ nombre: empresa.nombre, logo: empresa.logo_url ?? "", color: empresa.color_primario, dias: String(empresa.dias_alerta), tono: empresa.tono_ia });
+  const [f, setF] = useState({ nombre: empresa.nombre, dias: String(empresa.dias_alerta), tono: empresa.tono_ia });
   const [guardando, setGuardando] = useState(false);
   async function guardar(e: React.FormEvent) {
     e.preventDefault();
@@ -144,7 +149,7 @@ function MarcaYParametros({ empresa }: { empresa: Empresa }) {
     if (f.nombre.trim().length < 2) { toast.error("Escribe el nombre de la empresa."); return; }
     if (!Number.isInteger(dias) || dias < 1 || dias > 30) { toast.error("Los días de alerta van de 1 a 30."); return; }
     setGuardando(true);
-    const { error } = await supabase.rpc("actualizar_empresa", { p_nombre: f.nombre, p_logo_url: f.logo, p_color: f.color, p_dias_alerta: dias, p_tono_ia: f.tono });
+    const { error } = await supabase.rpc("actualizar_empresa", { p_nombre: f.nombre, p_logo_url: empresa.logo_url ?? "", p_color: empresa.color_primario, p_dias_alerta: dias, p_tono_ia: f.tono });
     setGuardando(false);
     if (error) { toast.error(error.message); return; }
     toast.success("Configuración guardada");
@@ -152,12 +157,10 @@ function MarcaYParametros({ empresa }: { empresa: Empresa }) {
   }
   return (
     <Card>
-      <div className="flex items-center gap-2"><Palette className="size-5 text-accent" /><h2 className="font-bold">Marca y parámetros</h2></div>
+      <div className="flex items-center gap-2"><Palette className="size-5 text-accent" /><h2 className="font-bold">Nombre y parámetros</h2></div>
       <form onSubmit={guardar} className="mt-3 space-y-3">
         <Campo label="Nombre de la empresa (se ve en la app)"><input className={inputCls} value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} /></Campo>
-        <Campo label="Logo (enlace a una imagen, opcional)"><input className={inputCls} placeholder="https://…/logo.png" value={f.logo} onChange={(e) => setF({ ...f, logo: e.target.value })} /></Campo>
-        <div className="grid grid-cols-2 gap-3">
-          <Campo label="Color de la marca"><input type="color" className="h-12 w-full cursor-pointer rounded-xl border border-input bg-card p-1" value={f.color} onChange={(e) => setF({ ...f, color: e.target.value.toUpperCase() })} /></Campo>
+        <div>
           <Campo label="Días para marcar atrasado"><input className={inputCls} inputMode="numeric" value={f.dias} onChange={(e) => setF({ ...f, dias: e.target.value.replace(/\D/g, "") })} /></Campo>
         </div>
         <Campo label="La IA le habla al cliente de…">
@@ -171,12 +174,86 @@ function MarcaYParametros({ empresa }: { empresa: Empresa }) {
   );
 }
 
+function LogoEmpresa({ empresa }: { empresa: Empresa }) {
+  const [subiendo, setSubiendo] = useState(false);
+  async function elegir(e: React.ChangeEvent<HTMLInputElement>) {
+    const archivo = e.target.files?.[0];
+    e.target.value = "";
+    if (!archivo) return;
+    setSubiendo(true);
+    try { await subirLogo(empresa, archivo); toast.success("Logo actualizado"); await refrescarCuenta(); }
+    catch (err) { toast.error(err instanceof Error ? err.message : "No se pudo subir el logo."); }
+    finally { setSubiendo(false); }
+  }
+  async function quitar() {
+    setSubiendo(true);
+    try { await quitarLogo(empresa); toast.success("Logo quitado"); await refrescarCuenta(); }
+    catch (err) { toast.error(err instanceof Error ? err.message : "No se pudo quitar el logo."); }
+    finally { setSubiendo(false); }
+  }
+  return (
+    <Card>
+      <div className="flex items-center gap-2"><ImageUp className="size-5 text-accent" /><h2 className="font-bold">Logo de tu empresa</h2></div>
+      <p className="mt-1 text-xs text-muted-foreground">Sale junto al nombre de tu empresa en el encabezado, el inicio de sesión de tu equipo y tus formularios. PNG, JPG o WEBP; lo ajustamos solo.</p>
+      <div className="mt-3 flex items-center gap-4">
+        <div className={"flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border " + (empresa.logo_url ? "bg-white" : "bg-secondary")}>
+          {empresa.logo_url
+            ? <img src={empresa.logo_url} alt={"Logo de " + empresa.nombre} className="size-full object-contain p-1" />
+            : <span className="text-2xl font-extrabold text-primary">{empresa.nombre.slice(0, 1).toUpperCase()}</span>}
+        </div>
+        <div className="flex flex-1 flex-col gap-2">
+          <label className={"flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-cta text-sm font-bold text-cta-foreground " + (subiendo ? "pointer-events-none opacity-50" : "")}>
+            <ImageUp className="size-4" /> {subiendo ? "Subiendo…" : empresa.logo_url ? "Cambiar logo" : "Subir logo"}
+            <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={elegir} disabled={subiendo} />
+          </label>
+          {empresa.logo_url && <button onClick={quitar} disabled={subiendo} className="flex h-9 items-center justify-center gap-1 rounded-xl border border-input text-xs font-semibold text-muted-foreground disabled:opacity-50"><Trash2 className="size-3.5" /> Quitar</button>}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function EtapasEmbudo({ empresa }: { empresa: Empresa }) {
+  const [et, setEt] = useState(() => etapasDe(empresa));
+  const [guardando, setGuardando] = useState(false);
+  async function guardar() {
+    setGuardando(true);
+    const { error } = await supabase.rpc("actualizar_etapas", { p_etapas: et });
+    setGuardando(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Etapas guardadas");
+    await refrescarCuenta();
+  }
+  return (
+    <Card>
+      <div className="flex items-center gap-2"><Workflow className="size-5 text-accent" /><h2 className="font-bold">Nombres de tus etapas</h2></div>
+      <p className="mt-1 text-xs text-muted-foreground">Llámalas como las llama tu equipo. Los colores, el orden y los reportes se mantienen.</p>
+      <ol className="mt-3 space-y-2">
+        {ESTADOS.map((k, i) => (
+          <li key={k} className="flex items-center gap-3">
+            <span className={"flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold " + estadoClass[k]}>{i + 1}</span>
+            <input aria-label={"Nombre de la etapa " + (i + 1)} maxLength={24} className={inputCls + " h-11 flex-1"} value={et[k].nombre} onChange={(e) => setEt({ ...et, [k]: { nombre: e.target.value } })} />
+          </li>
+        ))}
+      </ol>
+      <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-muted p-3">
+        <span className="text-xs text-muted-foreground">Así se ven:</span>
+        {ESTADOS.map((k) => <EstadoBadge key={k} estado={k} nombre={et[k].nombre || "—"} />)}
+      </div>
+      <div className="mt-3 flex gap-2">
+        <button type="button" onClick={() => setEt(ETAPAS_BASE)} className="flex h-12 items-center gap-1 rounded-xl border border-input px-4 text-xs font-semibold text-muted-foreground"><RotateCcw className="size-3.5" /> Originales</button>
+        <button type="button" onClick={guardar} disabled={guardando} className="h-12 flex-1 rounded-xl bg-cta text-sm font-bold text-cta-foreground disabled:opacity-50">{guardando ? "Guardando…" : "Guardar nombres"}</button>
+      </div>
+    </Card>
+  );
+}
+
 function EnlaceMarca({ slug }: { slug: string }) {
   const enlace = typeof window !== "undefined" ? `${window.location.origin}/login?e=${slug}` : `/login?e=${slug}`;
   return (
     <Card>
       <div className="flex items-center gap-2"><Link2 className="size-5 text-accent" /><h2 className="font-bold">Enlace de acceso de tu equipo</h2></div>
-      <p className="mt-1 text-xs text-muted-foreground">Tu equipo entra por aquí y ve tu nombre y tu color desde el inicio de sesión.</p>
+      <p className="mt-1 text-xs text-muted-foreground">Tu equipo entra por aquí y ve tu nombre y tu logo desde el inicio de sesión.</p>
       <div className="mt-3 flex gap-2">
         <input readOnly className={inputCls + " text-sm"} value={enlace} />
         <button type="button" onClick={() => navigator.clipboard.writeText(enlace).then(() => toast.success("Enlace copiado"))} className="shrink-0 rounded-xl border border-input px-3 text-sm font-semibold">Copiar</button>
@@ -190,7 +267,7 @@ function Exportar() {
   const [cargando, setCargando] = useState(false);
   async function descargar() {
     setCargando(true);
-    try { await exportarExcel(null, cuenta?.empresa?.nombre ?? "cierreclaro"); toast.success("Excel descargado"); }
+    try { await exportarExcel(null, cuenta?.empresa?.nombre ?? "cierreclaro", etapasDe(cuenta?.empresa)); toast.success("Excel descargado"); }
     catch { toast.error("No se pudo generar el Excel."); }
     setCargando(false);
   }

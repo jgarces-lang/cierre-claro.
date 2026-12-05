@@ -5,7 +5,8 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Shell, Card, EstadoBadge, inputCls, btnPrimary } from "@/components/app-ui";
 import { useProspectos, cambiarEstado, registrarInteraccion, editarProspecto, archivarProspecto, reasignarProspecto } from "@/lib/prospects";
-import { useMiCuenta, useEquipo, estiloMarca } from "@/lib/empresa";
+import { useMiCuenta, useEquipo } from "@/lib/empresa";
+import { useEtapas } from "@/lib/empresa";
 import { CANALES, ESTADOS, ORIGENES, formatCOP, diasDesde, type Estado, type Prospecto } from "@/lib/prospects-core";
 import { tokenActual } from "@/lib/auth";
 import { sugerirMensaje } from "@/lib/ia";
@@ -45,7 +46,7 @@ function Ficha({ p }: { p: Prospecto }) {
 
   return (
     <Shell>
-      <header style={estiloMarca(cuenta?.empresa ?? null)} className="bg-hero rounded-b-3xl px-5 pb-6 pt-6 text-primary-foreground lg:mt-6 lg:rounded-3xl lg:px-8">
+      <header className="bg-hero rounded-b-3xl px-5 pb-6 pt-6 text-primary-foreground lg:mt-6 lg:rounded-3xl lg:px-8">
         <div className="flex items-center justify-between">
           <Link to="/" aria-label="Volver" className="flex size-12 items-center justify-center rounded-full bg-primary-foreground/10"><ArrowLeft className="size-5" /></Link>
           {!editando && (
@@ -205,6 +206,7 @@ function Campo({ label, error, children }: { label: string; error?: string | und
 
 // ---------- UPDATE con regla: cambiar el estado ----------
 function CambiarEstado({ p }: { p: Prospecto }) {
+  const etapas = useEtapas();
   const [cambiando, setCambiando] = useState<Estado | null>(null);
   async function cambiar(s: Estado) {
     if (s === p.estado || cambiando) return;
@@ -212,7 +214,7 @@ function CambiarEstado({ p }: { p: Prospecto }) {
     const r = await cambiarEstado(p.id, s);
     setCambiando(null);
     if (r.error) toast.error(r.error);
-    else toast.success(`Estado: ${s}`);
+    else toast.success(`Estado: ${etapas[s].nombre}`);
   }
   return (
     <Card>
@@ -220,8 +222,8 @@ function CambiarEstado({ p }: { p: Prospecto }) {
       <div className="mt-3 grid grid-cols-2 gap-2">
         {ESTADOS.map((s) => (
           <button key={s} onClick={() => cambiar(s)} disabled={cambiando !== null}
-            className={"h-12 rounded-xl border text-sm font-semibold transition " + (p.estado === s ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card")}>
-            {cambiando === s ? "…" : s}
+            className={"h-12 rounded-xl border text-sm font-semibold transition " + (p.estado === s ? "chip-on" : "border-input bg-card")}>
+            {cambiando === s ? "…" : etapas[s].nombre}
           </button>
         ))}
       </div>

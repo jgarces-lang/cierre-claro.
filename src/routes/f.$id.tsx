@@ -54,7 +54,6 @@ function FormularioPublico() {
     setEnviando(false);
   }
 
-  const color = f?.color_primario ?? "#12355B";
   if (f === undefined) return <Centro><Loader2 className="size-6 animate-spin text-muted-foreground" aria-label="Cargando" /></Centro>;
   if (f === null) return <Centro><p className="text-center text-lg font-bold">Este formulario ya no está disponible.</p></Centro>;
 
@@ -63,11 +62,11 @@ function FormularioPublico() {
       <div className="mx-auto w-full max-w-md px-5 pb-16 pt-8">
         <div className="flex items-center gap-3">
           {f.logo_url && <img src={f.logo_url} alt="" className="size-10 rounded-xl bg-white object-contain p-1 shadow-card" />}
-          <p className="font-bold" style={{ color }}>{f.empresa}</p>
+          <p className="font-bold text-primary">{f.empresa}</p>
         </div>
         {listo ? (
           <div className="mt-10 rounded-3xl bg-card p-8 text-center shadow-card">
-            <CheckCircle2 className="mx-auto size-14" style={{ color }} />
+            <CheckCircle2 className="mx-auto size-14 text-cta" />
             <p className="mt-4 text-2xl font-extrabold">¡Gracias, {datos.nombre.trim().split(" ")[0]}!</p>
             <p className="mt-2 text-muted-foreground">{f.gracias}</p>
           </div>
@@ -95,7 +94,7 @@ function FormularioPublico() {
               {/* Trampa para robots: invisible para las personas. */}
               <input tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" value={datos.trampa} onChange={(e) => setDatos({ ...datos, trampa: e.target.value })} name="sitio_web" />
               {error && <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">{error}</p>}
-              <button disabled={enviando} style={{ background: color }} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-base font-bold text-white shadow-card transition active:scale-[0.98] disabled:opacity-60">
+              <button disabled={enviando} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-cta text-base font-bold text-cta-foreground shadow-card transition active:scale-[0.98] disabled:opacity-60">
                 {enviando ? <Loader2 className="size-5 animate-spin" /> : <Send className="size-5" />} {f.boton}
               </button>
               <p className="text-center text-xs text-muted-foreground">
